@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: recruitment-ocr
+
+app:
+  # 目标窗口标题关键词（支持部分匹配，如 BOSS直聘）
+  window-title-keyword: BOSS直聘
+  # 左侧列表区域宽度（占全屏比例）；BOSS 三栏布局中列表约占 30%
+  left-panel-ratio: 0.32
+  # 列表起始 X 偏移，跳过最左侧深色导航栏（约 8%）
+  left-panel-offset-ratio: 0.08
+  # 顶部偏移，跳过搜索框和「全部/新招呼」标签栏（约 12%）
+  top-panel-offset-ratio: 0.12
+  # 【演示/作业模式】配置本地截图路径后，/api/scan 将直接读图，无需打开软件
+  # 示例：test-image-path: ./test-data/boss-screenshot.png
+  test-image-path: ./test-data/boss-screenshot.png
+  # 是否保存调试截图到 debug 目录
+  save-debug-images: true
+  debug-output-dir: ./debug
+  # OCR 引擎线程数（-1 表示自动）
+  ocr-cpu-threads: 4
+  # 单张卡片高度（像素，0=自动估算；BOSS 列表约 72~85）
+  card-height-px: 0
+  # 面板 OCR 分组时 Y 方向间距阈值
+  card-cluster-gap-px: 36
