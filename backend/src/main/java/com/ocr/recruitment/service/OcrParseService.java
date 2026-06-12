@@ -49,6 +49,9 @@ public class OcrParseService {
     /** 姓名：在「自拍」职位关键词之前 */
     private static final Pattern NAME_FUZZY = Pattern.compile(
             "([\\u4e00-\\u9fa5][\\u4e00-\\u9fa5·.]{0,3}(?:女士|先生)?)(?=自拍)");
+    /** 切分偏移时姓名落在消息开头，如「吴女士 地址在哪」 */
+    private static final Pattern NAME_LEADING_MESSAGE = Pattern.compile(
+            "^([\\u4e00-\\u9fa5][\\u4e00-\\u9fa5·.]{0,4}(?:女士|先生)?)\\s+(.+)$");
 
     /** 列表 UI 噪声文本，不应进入候选人字段 */
     private static final Pattern UI_NOISE = Pattern.compile(
@@ -311,6 +314,14 @@ public class OcrParseService {
             }
         }
 
+        if (name == null && lastMessage != null) {
+            NamePeel peeled = tryPeelLeadingName(lastMessage);
+            if (peeled != null) {
+                name = peeled.name();
+                lastMessage = peeled.message();
+            }
+        }
+
         boolean hasUnread = unreadFromBadge > 0;
         return CandidateCard.builder()
                 .name(name)
@@ -354,6 +365,14 @@ public class OcrParseService {
             }
         }
 
+        if (name == null && lastMessage != null) {
+            NamePeel peeled = tryPeelLeadingName(lastMessage);
+            if (peeled != null) {
+                name = peeled.name();
+                lastMessage = peeled.message();
+            }
+        }
+
         boolean hasUnread = unreadFromBadge > 0;
         return CandidateCard.builder()
                 .name(name)
@@ -364,6 +383,41 @@ public class OcrParseService {
                 .hasUnreadBadge(hasUnread)
                 .build();
     }
+
+    private NamePeel tryPeelLeadingName(String lastMessage) {
+        if (lastMessage == null || lastMessage.isBlank()) {
+            return null;
+        }
+        Matcher matcher = NAME_LEADING_MESSAGE.matcher(lastMessage.trim());
+        if (!matcher.matches()) {
+            return null;
+        }
+        String candidate = matcher.group(1);
+        if (!looksLikePersonName(candidate)) {
+            return null;
+        }
+        return new NamePeel(candidate, matcher.group(2).trim());
+    }
+
+    private boolean looksLikePersonName(String candidate) {
+        if (candidate == null || candidate.isBlank()) {
+            return false;
+        }
+        if (candidate.endsWith("女士") || candidate.endsWith("先生")) {
+            return true;
+        }
+        if (candidate.length() >= 3 && candidate.length() <= 5) {
+            return true;
+        }
+        if (candidate.length() == 2) {
+            char second = candidate.charAt(1);
+            return second != '生' && second != '的' && second != '点'
+                    && second != '好' && second != '以';
+        }
+        return false;
+    }
+
+    private record NamePeel(String name, String message) {}
 
     private String extractLastMessageTime(String text) {
         String messageTime = null;

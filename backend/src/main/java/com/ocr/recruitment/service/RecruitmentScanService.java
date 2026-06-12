@@ -89,6 +89,7 @@ public class RecruitmentScanService {
         List<CandidateCard> candidates = new ArrayList<>();
 
         try {
+            screenshot = imageProcessService.normalizeScreenshot(screenshot);
             windowCaptureService.saveDebugImage(screenshot, "01_full_screenshot.png");
 
             Mat fullMat = imageProcessService.bufferedImageToMat(screenshot);
@@ -101,8 +102,9 @@ public class RecruitmentScanService {
             Mat listArea = trim.listArea();
             windowCaptureService.saveDebugImage(matToBufferedImage(listArea), "03_list_area.png");
 
+            List<UnreadBadgeInfo> listBadges = imageProcessService.detectUnreadBadges(listArea);
             List<ImageProcessService.CardSlice> cardSlices =
-                    imageProcessService.splitCandidateCards(listArea, List.of());
+                    imageProcessService.splitCandidateCards(listArea, listBadges);
 
             int index = 0;
             for (ImageProcessService.CardSlice slice : cardSlices) {
